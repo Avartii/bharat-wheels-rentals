@@ -16,7 +16,6 @@ export default function handler(req, res) {
       process.env.GMAIL_USER &&
       process.env.GMAIL_APP_PASSWORD &&
       !process.env.GMAIL_APP_PASSWORD.includes('your_16_digit')
-    ),
-    sender: process.env.GMAIL_USER || null
+    )
   });
 }

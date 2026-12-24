@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { INDIAN_CITIES, calculateRoadDistance } from '../data/indianCities';
 import { OWNER_WHATSAPP_NUMBER, OWNER_PHONE_DISPLAY } from '../data/fleetData';
-import { generateBookingPDF } from '../utils/generateBookingPDF';
 import { 
   X, 
   Check, 
@@ -96,7 +95,9 @@ export default function BookingWizard({ isOpen, onClose, initialRoute = null, in
     setStep(prev => prev + 1);
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    // jsPDF is large, so fetch it only when someone downloads a voucher
+    const { generateBookingPDF } = await import('../utils/generateBookingPDF');
     generateBookingPDF({
       bookingId: submitResult?.bookingId || 'JIT-REF',
       fullName: formData.fullName,
