@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import nodemailer from 'nodemailer';
+import { escapeHtml } from './utils/escapeHtml.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -372,13 +373,17 @@ app.get('/api/health', (req, res) => {
       process.env.GMAIL_USER && 
       process.env.GMAIL_APP_PASSWORD && 
       !process.env.GMAIL_APP_PASSWORD.includes('your_16_digit')
-    ),
-    sender: process.env.GMAIL_USER || null
+    )
   });
 });
 
 // Get recent inquiries (for admin inspection)
+// Holds customer names, phones and emails, so it needs INQUIRIES_TOKEN as a bearer token
 app.get('/api/inquiries', (req, res) => {
+  const token = process.env.INQUIRIES_TOKEN;
+  if (!token || req.get('authorization') !== `Bearer ${token}`) {
+    return res.status(401).json({ success: false, message: 'Not authorised.' });
+  }
   res.json({
     success: true,
     total: inquiriesStore.length,
@@ -472,37 +477,37 @@ app.post('/api/inquiry', async (req, res) => {
 
             <div class="section-title">📍 Trip & Route Details</div>
             <div class="grid">
-              <div class="row"><div class="cell-label">Pickup City:</div><div class="cell-val">${pickupCity}</div></div>
-              <div class="row"><div class="cell-label">Destination:</div><div class="cell-val">${dropCity}</div></div>
-              <div class="row"><div class="cell-label">Est. Distance:</div><div class="cell-val">${calculatedDistance}</div></div>
-              <div class="row"><div class="cell-label">Trip Type:</div><div class="cell-val">${tripType}</div></div>
+              <div class="row"><div class="cell-label">Pickup City:</div><div class="cell-val">${escapeHtml(pickupCity)}</div></div>
+              <div class="row"><div class="cell-label">Destination:</div><div class="cell-val">${escapeHtml(dropCity)}</div></div>
+              <div class="row"><div class="cell-label">Est. Distance:</div><div class="cell-val">${escapeHtml(calculatedDistance)}</div></div>
+              <div class="row"><div class="cell-label">Trip Type:</div><div class="cell-val">${escapeHtml(tripType)}</div></div>
             </div>
 
             <div class="section-title">🚘 Vehicle & Passenger Selection</div>
             <div class="grid">
-              <div class="row"><div class="cell-label">Selected Car:</div><div class="cell-val"><strong>${carType}</strong></div></div>
-              <div class="row"><div class="cell-label">Passengers:</div><div class="cell-val">${passengers} Person(s)</div></div>
-              <div class="row"><div class="cell-label">Driver Mode:</div><div class="cell-val">${driverPreference}</div></div>
+              <div class="row"><div class="cell-label">Selected Car:</div><div class="cell-val"><strong>${escapeHtml(carType)}</strong></div></div>
+              <div class="row"><div class="cell-label">Passengers:</div><div class="cell-val">${escapeHtml(passengers)} Person(s)</div></div>
+              <div class="row"><div class="cell-label">Driver Mode:</div><div class="cell-val">${escapeHtml(driverPreference)}</div></div>
             </div>
 
             <div class="section-title">📅 Dates & Schedule</div>
             <div class="grid">
-              <div class="row"><div class="cell-label">Pickup Date:</div><div class="cell-val">${pickupDate}</div></div>
-              <div class="row"><div class="cell-label">Return Date:</div><div class="cell-val">${returnDate || 'N/A (One Way)'}</div></div>
-              <div class="row"><div class="cell-label">Pickup Time:</div><div class="cell-val">${pickupTime}</div></div>
+              <div class="row"><div class="cell-label">Pickup Date:</div><div class="cell-val">${escapeHtml(pickupDate)}</div></div>
+              <div class="row"><div class="cell-label">Return Date:</div><div class="cell-val">${escapeHtml(returnDate || 'N/A (One Way)')}</div></div>
+              <div class="row"><div class="cell-label">Pickup Time:</div><div class="cell-val">${escapeHtml(pickupTime)}</div></div>
             </div>
 
             <div class="section-title">👤 Customer Contact Information</div>
             <div class="grid">
-              <div class="row"><div class="cell-label">Customer Name:</div><div class="cell-val"><strong>${fullName}</strong></div></div>
-              <div class="row"><div class="cell-label">Phone / WhatsApp:</div><div class="cell-val"><a href="tel:${phone}" style="color: #38bdf8;">${phone}</a></div></div>
-              <div class="row"><div class="cell-label">Email Address:</div><div class="cell-val"><a href="mailto:${email}" style="color: #38bdf8;">${email}</a></div></div>
+              <div class="row"><div class="cell-label">Customer Name:</div><div class="cell-val"><strong>${escapeHtml(fullName)}</strong></div></div>
+              <div class="row"><div class="cell-label">Phone / WhatsApp:</div><div class="cell-val"><a href="tel:${escapeHtml(phone)}" style="color: #38bdf8;">${escapeHtml(phone)}</a></div></div>
+              <div class="row"><div class="cell-label">Email Address:</div><div class="cell-val"><a href="mailto:${escapeHtml(email)}" style="color: #38bdf8;">${escapeHtml(email)}</a></div></div>
             </div>
 
             ${notes && notes !== 'N/A' ? `
             <div class="highlight-box">
               <strong style="color: #f59e0b;">Special Requests / Notes:</strong><br/>
-              <span style="color: #cbd5e1; font-size: 14px;">${notes}</span>
+              <span style="color: #cbd5e1; font-size: 14px;">${escapeHtml(notes)}</span>
             </div>` : ''}
           </div>
           <div class="footer">
@@ -544,19 +549,19 @@ app.post('/api/inquiry', async (req, res) => {
             <p style="margin: 4px 0 0 0; color: #090d16; font-weight: bold;">Jit Tours and Travels &bull; UP & MP Regional Circuit</p>
           </div>
           <div class="content">
-            <p>Namaste <strong>${fullName}</strong>,</p>
+            <p>Namaste <strong>${escapeHtml(fullName)}</strong>,</p>
             <p>Thank you for booking with <strong>Jit Tours and Travels</strong>! Here is your official booking voucher data (Ref: <strong style="color: #f59e0b;">${bookingId}</strong>).</p>
 
             <div class="card">
               <div class="row"><span class="label">Booking Ref ID:</span><span class="val" style="color: #f59e0b;">${bookingId}</span></div>
-              <div class="row"><span class="label">Vehicle:</span><span class="val">${carType}</span></div>
-              <div class="row"><span class="label">Route:</span><span class="val">${pickupCity} ➔ ${dropCity}</span></div>
-              <div class="row"><span class="label">Estimated Distance:</span><span class="val">${calculatedDistance}</span></div>
-              <div class="row"><span class="label">Pickup Date:</span><span class="val">${pickupDate} (${pickupTime})</span></div>
-              <div class="row"><span class="label">Return Date:</span><span class="val">${returnDate}</span></div>
-              <div class="row"><span class="label">Passengers:</span><span class="val">${passengers}</span></div>
-              <div class="row"><span class="label">Driver Preference:</span><span class="val">${driverPreference}</span></div>
-              ${notes && notes !== 'N/A' ? `<div class="row"><span class="label">Special Notes:</span><span class="val">${notes}</span></div>` : ''}
+              <div class="row"><span class="label">Vehicle:</span><span class="val">${escapeHtml(carType)}</span></div>
+              <div class="row"><span class="label">Route:</span><span class="val">${escapeHtml(pickupCity)} ➔ ${escapeHtml(dropCity)}</span></div>
+              <div class="row"><span class="label">Estimated Distance:</span><span class="val">${escapeHtml(calculatedDistance)}</span></div>
+              <div class="row"><span class="label">Pickup Date:</span><span class="val">${escapeHtml(pickupDate)} (${escapeHtml(pickupTime)})</span></div>
+              <div class="row"><span class="label">Return Date:</span><span class="val">${escapeHtml(returnDate)}</span></div>
+              <div class="row"><span class="label">Passengers:</span><span class="val">${escapeHtml(passengers)}</span></div>
+              <div class="row"><span class="label">Driver Preference:</span><span class="val">${escapeHtml(driverPreference)}</span></div>
+              ${notes && notes !== 'N/A' ? `<div class="row"><span class="label">Special Notes:</span><span class="val">${escapeHtml(notes)}</span></div>` : ''}
             </div>
 
             <p style="font-size: 13px; color: #cbd5e1; background-color: #0f172a; padding: 12px; border-radius: 6px; border-left: 4px solid #f59e0b;">
